@@ -30,6 +30,20 @@ def _make_test_db(path: Path) -> None:
         "CREATE TABLE collections (collectionID INTEGER PRIMARY KEY, "
         "collectionName TEXT, key TEXT, parentCollectionID INTEGER, libraryID INTEGER)"
     )
+    cur.execute(
+        "CREATE TABLE creators (creatorID INTEGER PRIMARY KEY, firstName TEXT, lastName TEXT)"
+    )
+    cur.execute(
+        "CREATE TABLE itemCreators (itemID INTEGER, creatorID INTEGER, creatorTypeID INTEGER, orderIndex INTEGER)"
+    )
+    cur.execute("CREATE TABLE tags (tagID INTEGER PRIMARY KEY, name TEXT, type INTEGER)")
+    cur.execute("CREATE TABLE itemTags (itemID INTEGER, tagID INTEGER)")
+    cur.execute(
+        "CREATE TABLE collectionItems (collectionID INTEGER, itemID INTEGER, orderIndex INTEGER)"
+    )
+    cur.execute(
+        "CREATE TABLE itemAttachments (itemID INTEGER, parentItemID INTEGER, path TEXT, contentType TEXT)"
+    )
     cur.execute("INSERT INTO itemTypes VALUES (1, 'journalArticle')")
     cur.execute("INSERT INTO itemTypes VALUES (2, 'book')")
     cur.execute(
@@ -43,6 +57,15 @@ def _make_test_db(path: Path) -> None:
     cur.execute("INSERT INTO itemData VALUES (2, 1, 2)")
     cur.execute("INSERT INTO itemDataValues VALUES (1, 'Contoh Artikel')")
     cur.execute("INSERT INTO itemDataValues VALUES (2, 'Contoh Buku')")
+    cur.execute("INSERT INTO creators VALUES (1, 'John', 'Smith')")
+    cur.execute("INSERT INTO itemCreators VALUES (1, 1, 1, 0)")
+    cur.execute("INSERT INTO tags VALUES (1, 'riset', 0)")
+    cur.execute("INSERT INTO itemTags VALUES (1, 1)")
+    cur.execute("INSERT INTO collections VALUES (10, 'Koleksi Uji', 'COLKEY1', NULL, 1)")
+    cur.execute("INSERT INTO collectionItems VALUES (10, 1, 0)")
+    cur.execute("INSERT INTO fields VALUES (2, 'date')")
+    cur.execute("INSERT INTO itemData VALUES (1, 2, 3)")
+    cur.execute("INSERT INTO itemDataValues VALUES (3, '2024-05-01')")
     conn.commit()
     conn.close()
 
@@ -60,6 +83,29 @@ def test_get_items(tmp_path):
     assert items[0].title == "Contoh Artikel"
     assert items[1].key == "DEF456"
     assert items[1].title == "Contoh Buku"
+    # enrichment ala Zotero
+    assert items[0].creators == [{"firstName": "John", "lastName": "Smith"}]
+    assert items[0].tags == ["riset"]
+    assert items[0].collections == ["Koleksi Uji"]
+    assert items[0].collection_keys == ["COLKEY1"]
+    assert items[0].date == "2024-05-01"
+    assert items[1].creators == []
+    repo.close()
+
+
+def test_get_collections_and_tags(tmp_path):
+    db_path = tmp_path / "zotero.sqlite"
+    _make_test_db(db_path)
+    state = AppState()
+    state.force_mode(READ_WRITE)
+    repo = ZoteroRepo(state)
+    repo.open(db_path)
+    collections = repo.get_collections()
+    assert len(collections) == 1
+    assert collections[0]["name"] == "Koleksi Uji"
+    assert collections[0]["key"] == "COLKEY1"
+    assert collections[0]["item_count"] == 1
+    assert repo.get_tags() == [("riset", 1)]
     repo.close()
 
 

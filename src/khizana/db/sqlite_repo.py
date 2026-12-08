@@ -61,15 +61,26 @@ class ZoteroRepo:
     def write_blocked(self) -> bool:
         return self._app_state.is_read_only()
 
+    def _safe_rows(self, sql: str, params: tuple = ()) -> list[tuple]:
+        """Jalankan query; kegagalan skema menghasilkan daftar kosong."""
+        if self._conn is None:
+            return []
+        try:
+            cur = self._conn.cursor()
+            cur.execute(sql, params)
+            return cur.fetchall()
+        except sqlite3.Error:
+            return []
+
     def get_items(self) -> list[Item]:
         if self._conn is None:
             return []
         cur = self._conn.cursor()
-        # Ambil item dengan tipe dan judul (fieldName='title')
         cur.execute(
             """
             SELECT i.itemID, i.key, it.typeName,
-                   COALESCE(idv.value, '') AS title
+                   COALESCE(idv.value, '') AS title,
+                   i.dateAdded, i.dateModified
             FROM items i
             LEFT JOIN itemTypes it ON i.itemTypeID = it.itemTypeID
             LEFT JOIN fields f ON f.fieldName = 'title'
@@ -79,21 +90,134 @@ class ZoteroRepo:
             """
         )
         rows = cur.fetchall()
+
+        # Field tambahan (date, DOI, abstractNote) dalam satu query batch
+        extra_fields: dict[int, dict[str, str]] = {}
+        for item_id, field_name, value in self._safe_rows(
+            """
+            SELECT td.itemID, f.fieldName, idv.value
+            FROM itemData td
+            JOIN fields f ON f.fieldID = td.fieldID
+            JOIN itemDataValues idv ON idv.valueID = td.valueID
+            WHERE f.fieldName IN ('date', 'DOI', 'abstractNote', 'url')
+            """
+        ):
+            extra_fields.setdefault(item_id, {})[field_name] = value or ""
+
+        creators_by_item: dict[int, list[dict]] = {}
+        for item_id, first, last in self._safe_rows(
+            """
+            SELECT ic.itemID, c.firstName, c.lastName
+            FROM itemCreators ic
+            JOIN creators c ON c.creatorID = ic.creatorID
+            ORDER BY ic.itemID, ic.orderIndex
+            """
+        ):
+            creators_by_item.setdefault(item_id, []).append(
+                {"firstName": first or "", "lastName": last or ""}
+            )
+
+        tags_by_item: dict[int, list[str]] = {}
+        for item_id, tag_name in self._safe_rows(
+            """
+            SELECT it.itemID, t.name
+            FROM itemTags it
+            JOIN tags t ON t.tagID = it.tagID
+            ORDER BY it.itemID, t.name
+            """
+        ):
+            tags_by_item.setdefault(item_id, []).append(tag_name or "")
+
+        collections_by_item: dict[int, list[str]] = {}
+        collection_keys_by_item: dict[int, list[str]] = {}
+        for item_id, col_key, col_name in self._safe_rows(
+            """
+            SELECT ci.itemID, c.key, c.collectionName
+            FROM collectionItems ci
+            JOIN collections c ON c.collectionID = ci.collectionID
+            ORDER BY ci.itemID, c.collectionName
+            """
+        ):
+            collections_by_item.setdefault(item_id, []).append(col_name or "")
+            collection_keys_by_item.setdefault(item_id, []).append(col_key or "")
+
+        attachments_by_parent: dict[int, Path] = {}
+        if self._path is not None:
+            storage_dir = self._path.parent / "storage"
+            for parent_id, att_key, att_path in self._safe_rows(
+                """
+                SELECT ia.parentItemID, ai.key, ia.path
+                FROM itemAttachments ia
+                JOIN items ai ON ai.itemID = ia.itemID
+                WHERE ia.parentItemID IS NOT NULL AND ia.path IS NOT NULL
+                """
+            ):
+                filename = str(att_path).split(":", 1)[-1].split("/")[-1]
+                if filename:
+                    attachments_by_parent[parent_id] = storage_dir / str(att_key) / filename
+
         items: list[Item] = []
-        for item_id, key, type_name, title in rows:
+        for item_id, key, type_name, title, date_added, date_modified in rows:
             try:
-                item_type = ItemType(type_name or ItemType.OTHER)
+                item_type = ItemType(type_name or ItemType.OTHER.value)
             except ValueError:
                 item_type = ItemType.OTHER
+            extra = extra_fields.get(item_id, {})
             items.append(
                 Item(
                     item_id=item_id,
                     key=key or "",
                     title=title or "",
                     item_type=item_type,
+                    creators=creators_by_item.get(item_id, []),
+                    collections=collections_by_item.get(item_id, []),
+                    collection_keys=collection_keys_by_item.get(item_id, []),
+                    tags=tags_by_item.get(item_id, []),
+                    date_added=date_added,
+                    date_modified=date_modified,
+                    date=extra.get("date") or None,
+                    doi=extra.get("DOI") or None,
+                    abstract=extra.get("abstractNote", ""),
+                    attachment_path=attachments_by_parent.get(item_id),
                 )
             )
         return items
+
+    def get_collections(self) -> list[dict]:
+        """Daftar koleksi beserta jumlah item langsung di dalamnya."""
+        rows = self._safe_rows(
+            """
+            SELECT c.collectionID, c.key, c.collectionName, c.parentCollectionID,
+                   COUNT(ci.itemID) AS item_count
+            FROM collections c
+            LEFT JOIN collectionItems ci ON ci.collectionID = c.collectionID
+            GROUP BY c.collectionID
+            ORDER BY c.collectionName
+            """
+        )
+        return [
+            {
+                "collection_id": r[0],
+                "key": r[1] or "",
+                "name": r[2] or "",
+                "parent_id": r[3],
+                "item_count": int(r[4] or 0),
+            }
+            for r in rows
+        ]
+
+    def get_tags(self) -> list[tuple[str, int]]:
+        """Daftar tag beserta jumlah item, terurut jumlah terbanyak."""
+        rows = self._safe_rows(
+            """
+            SELECT t.name, COUNT(it.itemID) AS n
+            FROM tags t
+            JOIN itemTags it ON it.tagID = t.tagID
+            GROUP BY t.tagID
+            ORDER BY n DESC, t.name
+            """
+        )
+        return [(r[0] or "", int(r[1] or 0)) for r in rows if r[0]]
 
     def write_item(self, item: Item) -> None:
         """Menulis item baru — ditolak saat READ_ONLY.

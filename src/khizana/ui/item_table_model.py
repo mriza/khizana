@@ -1,20 +1,84 @@
-"""Model tabel item untuk tampilan daftar referensi (Qt)."""
+"""Model tabel item ala Zotero: Judul, Pembuat, Tanggal, Tipe Item, Tags."""
+
+import re
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
-COLUMNS = ["Key", "Judul", "Tipe", "Tahun"]
+COLUMNS = ["Judul", "Pembuat", "Tanggal", "Tipe Item", "Tags"]
+
+_TYPE_LABELS = {
+    "journalArticle": "Journal Article",
+    "book": "Book",
+    "bookSection": "Book Section",
+    "conferencePaper": "Conference Paper",
+    "dissertation": "Dissertation",
+    "thesis": "Thesis",
+    "preprint": "Preprint",
+    "report": "Report",
+    "webPage": "Web Page",
+    "magazineArticle": "Magazine Article",
+    "newspaperArticle": "Newspaper Article",
+    "artwork": "Artwork",
+    "other": "Other",
+}
 
 
-def _field(item, name: str) -> str:
+def _field(item, name: str):
     if isinstance(item, dict):
-        value = item.get(name, "")
-    else:
-        value = getattr(item, name, "")
-    return "" if value is None else str(value)
+        return item.get(name, "")
+    return getattr(item, name, "")
+
+
+def creators_display(item) -> str:
+    creators = _field(item, "creators") or []
+    names: list[str] = []
+    for c in creators:
+        if isinstance(c, dict):
+            last = c.get("lastName") or c.get("name") or ""
+            first = c.get("firstName") or ""
+            display = f"{last}, {first}".strip(", ") if last else first
+        else:
+            display = str(c)
+        if display:
+            names.append(display)
+    return "; ".join(names)
+
+
+def year_display(item) -> str:
+    for candidate in (_field(item, "date"), _field(item, "date_added")):
+        text = str(candidate or "")
+        match = re.search(r"(1[5-9]\d\d|20\d\d)", text)
+        if match:
+            return match.group(1)
+    return ""
+
+
+def type_display(item) -> str:
+    raw = str(_field(item, "item_type") or _field(item, "type") or "other")
+    return _TYPE_LABELS.get(raw, raw)
+
+
+def tags_display(item) -> str:
+    tags = _field(item, "tags") or []
+    return ", ".join(str(t) for t in tags)
+
+
+def _column_value(item, column: int) -> str:
+    if column == 0:
+        return str(_field(item, "title") or "")
+    if column == 1:
+        return creators_display(item)
+    if column == 2:
+        return year_display(item)
+    if column == 3:
+        return type_display(item)
+    if column == 4:
+        return tags_display(item)
+    return ""
 
 
 class ItemTableModel(QAbstractTableModel):
-    """Model read-only atas daftar item (objek Item atau dict)."""
+    """Model read-only atas daftar item (objek Item atau dict), dapat diurutkan."""
 
     def __init__(self, items: list | None = None) -> None:
         super().__init__()
@@ -45,22 +109,13 @@ class ItemTableModel(QAbstractTableModel):
             return None
         if not (0 <= index.row() < len(self._items)):
             return None
-        item = self._items[index.row()]
-        col = index.column()
-        if col == 0:
-            return _field(item, "key")
-        if col == 1:
-            return _field(item, "title")
-        if col == 2:
-            return _field(item, "item_type")
-        if col == 3:
-            # Tahun dari date_added bila tersedia (Item) atau field year (dict)
-            year = _field(item, "year")
-            if year:
-                return year[:4]
-            added = _field(item, "date_added")
-            return added[:4] if added else ""
-        return None
+        return _column_value(self._items[index.row()], index.column())
+
+    def sort(self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder) -> None:
+        reverse = order == Qt.SortOrder.DescendingOrder
+        self.layoutAboutToBeChanged.emit()
+        self._items.sort(key=lambda it: _column_value(it, column).lower(), reverse=reverse)
+        self.layoutChanged.emit()
 
     def item_at(self, row: int):
         if 0 <= row < len(self._items):

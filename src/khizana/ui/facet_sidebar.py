@@ -9,10 +9,10 @@ class FacetSidebar(QWidget):
 
     facet_selected = Signal(str)
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, title: str = "Facet", parent=None) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("Facet"))
+        layout.addWidget(QLabel(title))
         self._list = QListWidget()
         self._list.itemClicked.connect(self._on_clicked)
         layout.addWidget(self._list)

@@ -36,3 +36,4 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 - Connector `saveItems` kini menyimpan item via repo bila dikonfigurasi
 - PDF viewer dengan paginasi (sebelumnya/selanjutnya), MainWindow autoload repo + filter pencarian, flag CLI `--version`
 - Pemulihan import tidak terpakai di seluruh `src/` dan `tests/` (ruff bersih)
+- UI dirombak menyerupai Zotero: panel Koleksi (tree) + Tags yang memfilter, kolom tabel Judul/Pembuat/Tanggal/Tipe/Tags yang dapat diurutkan, panel Info item terpilih (DOI, abstrak, lampiran PDF), dan data enriched dari `zotero.sqlite` (creators, tags, collections, attachments, date/DOI/abstract)

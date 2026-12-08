@@ -31,7 +31,8 @@ def test_refresh_items_updates_model_and_facets(qapp):
     )
     assert count == 2
     assert window.model.rowCount() == 2
-    assert any("book" in n for n in window.facet_sidebar.facet_names())
+    assert any("My Library (2)" in n for n in window.collection_names())
+    assert "tidak ada facet" in window.facet_sidebar.facet_names()[0].lower()
 
 
 def test_main_run_callable():
@@ -99,7 +100,7 @@ def test_table_header_stretch_mode(qapp):
 
     window = MainWindow()
     header = window._table.horizontalHeader()
-    assert header.sectionResizeMode(1) == QHeaderView.ResizeMode.Stretch
+    assert header.sectionResizeMode(0) == QHeaderView.ResizeMode.Stretch
 
 
 def test_load_error_surfaced(qapp):
@@ -110,3 +111,79 @@ def test_load_error_surfaced(qapp):
     window = MainWindow(repo=_BadRepo())
     assert window.load_error() is not None
     assert "boom db" in window.load_error()
+
+
+class _RichRepo:
+    def get_items(self):
+        return [
+            Item(
+                item_id=1,
+                key="A1",
+                title="Satu",
+                item_type=ItemType.BOOK,
+                creators=[{"lastName": "Smith", "firstName": "John"}],
+                collections=["Koleksi Uji"],
+                collection_keys=["COLKEY1"],
+                tags=["riset"],
+                date="2024-01-01",
+            ),
+            Item(
+                item_id=2,
+                key="B2",
+                title="Dua",
+                item_type=ItemType.JOURNAL_ARTICLE,
+                collections=["Koleksi Lain"],
+                collection_keys=["COLKEY2"],
+                tags=["python"],
+                date="2023-01-01",
+            ),
+        ]
+
+    def get_collections(self):
+        return [
+            {"collection_id": 10, "key": "COLKEY1", "name": "Koleksi Uji", "parent_id": None, "item_count": 1},
+            {"collection_id": 11, "key": "COLKEY2", "name": "Koleksi Lain", "parent_id": None, "item_count": 1},
+        ]
+
+    def get_tags(self):
+        return [("riset", 1), ("python", 1)]
+
+
+def test_collections_tree_populated(qapp):
+    window = MainWindow(repo=_RichRepo())
+    names = window.collection_names()
+    assert any("My Library (2)" in n for n in names)
+    assert any("Koleksi Uji (1)" in n for n in names)
+    assert any("riset (1)" in n for n in window.facet_sidebar.facet_names())
+
+
+def test_collection_filter(qapp):
+    window = MainWindow(repo=_RichRepo())
+    assert window.model.rowCount() == 2
+    window.select_collection("COLKEY1")
+    assert window.selected_collection_key() == "COLKEY1"
+    assert window.model.rowCount() == 1
+    assert window.model.data(window.model.index(0, 0)) == "Satu"
+    window.select_collection(None)
+    assert window.model.rowCount() == 2
+
+
+def test_tag_filter(qapp):
+    window = MainWindow(repo=_RichRepo())
+    window.select_tag("python")
+    assert window.selected_tag() == "python"
+    assert window.model.rowCount() == 1
+    assert window.model.data(window.model.index(0, 0)) == "Dua"
+    window.select_tag("python")  # klik lagi = bersihkan
+    assert window.selected_tag() is None
+    assert window.model.rowCount() == 2
+
+
+def test_selection_updates_detail(qapp):
+    window = MainWindow(repo=_RichRepo())
+    item = window._all_items[0]
+    window.detail_pane.set_item(item)
+    assert window.detail_pane.title_text() == "Satu"
+    assert "Smith" in window.detail_pane.field_text("Pembuat")
+    assert window.detail_pane.field_text("Koleksi") == "Koleksi Uji"
+    assert window.detail_pane.field_text("Tags") == "riset"
