@@ -20,3 +20,6 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 - `.agentignore` dan `AGENT_GUIDE.md` untuk efisiensi agen AI
 - `scripts/build_binary.py` (Nuitka single-file + bundled `rclone`)
 - `.github/workflows/release.yml` (CI/CD tag `v*` + rolling release `latest`)
+- Fase 2: Tantivy full-text search (`tantivy_schema.py`, `pdf_indexer.py` via PyMuPDF, `query_service.py`)
+- Fase 3: Corpus Workbench (`duckdb_engine.py`, `concordancer.py` KWIC, `statistics.py`, `similarity.py` TF-IDF cosine, `excerpts.py` SLR matrix, `snapshot.py` Parquet)
+- Fase 4: Event bus & hook dispatcher (`events.py`, `hooks.py`), GitHub update checker (`update_checker.py`, cache TTL + verifikasi SHA-256), Zotero Cloud API v3 delta sync (`zotero_api.py`), BYOC rclone sync (`byoc_rclone.py`, zstandard + `sync.lock`), sync orchestrator (`sync_orchestrator.py`), Local Research API (`research_api.py`, FastAPI :23120 + SSE stream)
