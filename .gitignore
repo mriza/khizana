@@ -5,6 +5,7 @@ __pycache__/
 venv/
 dist/
 build/
+vendor/
 .uv-cache/
 .pytest_cache/
 *.sqlite

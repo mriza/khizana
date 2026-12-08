@@ -1,0 +1,160 @@
+name: Build & Publish Khizana Single Binary
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - name: Install dependencies & test tools
+        run: uv sync --frozen --extra dev
+      - name: Run pytest
+        run: uv run pytest
+
+  build:
+    name: Build (${{ matrix.target_name }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target_name: khizana-linux-x86_64
+            rclone_os: linux-amd64
+            rclone_ext: zip
+            bin_ext: ""
+          - os: macos-13
+            target_name: khizana-macos-x86_64
+            rclone_os: osx-amd64
+            rclone_ext: zip
+            bin_ext: ""
+          - os: macos-14
+            target_name: khizana-macos-arm64
+            rclone_os: osx-arm64
+            rclone_ext: zip
+            bin_ext: ""
+          - os: windows-latest
+            target_name: khizana-windows-x86_64
+            rclone_os: windows-amd64
+            rclone_ext: zip
+            bin_ext: ".exe"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf ccache libegl1 libgl1 libxkbcommon-x11-0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Install dependencies & Nuitka
+        run: uv sync --frozen --extra build
+
+      - name: Sync package version with git tag
+        shell: bash
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          uv run python -c "
+          from pathlib import Path
+          import re
+          p = Path('pyproject.toml')
+          txt = p.read_text(encoding='utf-8')
+          txt = re.sub(r'^version\s*=\s*\"[^\"]+\"', f'version = \"{TAG_VER}\"', txt, count=1, flags=re.M)
+          p.write_text(txt, encoding='utf-8')
+          "
+
+      - name: Download matching rclone binary
+        shell: bash
+        run: |
+          mkdir -p vendor/rclone
+          RCLONE_VER="v1.68.2"
+          URL="https://downloads.rclone.org/${RCLONE_VER}/rclone-${RCLONE_VER}-${{ matrix.rclone_os }}.${{ matrix.rclone_ext }}"
+          curl -fL "$URL" -o rclone.zip
+          unzip -q rclone.zip -d rclone_tmp
+          find rclone_tmp -type f \( -name "rclone" -o -name "rclone.exe" \) -exec cp {} vendor/rclone/ \;
+          chmod +x vendor/rclone/* || true
+
+      - name: Build single binary with Nuitka
+        shell: bash
+        run: |
+          uv run python scripts/build_binary.py \
+            --output-name "${{ matrix.target_name }}${{ matrix.bin_ext }}" \
+            --rclone-dir "vendor/rclone"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target_name }}
+          path: dist/${{ matrix.target_name }}${{ matrix.bin_ext }}
+
+  release:
+    name: Publish Versioned & Rolling 'latest' Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release_assets
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Create Versioned GitHub Release (${{ github.ref_name }})
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: release_assets/*
+
+      - name: Move 'latest' tag to current commit (Stable releases only)
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -fa latest -m "Latest stable release (${{ github.ref_name }})"
+          git push origin refs/tags/latest --force
+
+      - name: Update 'latest' Rolling GitHub Release
+        if: ${{ !contains(github.ref_name, '-') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: latest
+          body: |
+            Rolling release pointing to the latest stable version: **${{ github.ref_name }}**.
+
+            ### Direct Download Links
+            - **Linux (x86_64):** `khizana-linux-x86_64`
+            - **macOS (Apple Silicon):** `khizana-macos-arm64`
+            - **macOS (Intel):** `khizana-macos-x86_64`
+            - **Windows (x64):** `khizana-windows-x86_64.exe`
+          draft: false
+          prerelease: false
+          files: release_assets/*

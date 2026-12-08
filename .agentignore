@@ -1,0 +1,32 @@
+# Environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+uv.lock
+
+# Build artifacts & vendored binaries
+dist/
+build/
+vendor/
+*.egg-info/
+*.bin
+*.exe
+*.dmg
+*.pkg
+
+# Local research data, indexes, backups & large datasets
+tantivy_idx/
+corpus_store/
+backups/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite.bak*
+*.parquet
+*.zst
+*.pdf
