@@ -3,7 +3,7 @@
 import sqlite3
 from pathlib import Path
 
-from khizana.core.state import AppState, READ_ONLY, READ_WRITE
+from khizana.core.state import READ_ONLY, READ_WRITE, AppState
 from khizana.db.sqlite_repo import ZoteroRepo
 
 

@@ -6,7 +6,7 @@ import queue
 import threading
 
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import StreamingResponse
 
 from khizana.core.events import EventBus
 from khizana.core.state import AppState

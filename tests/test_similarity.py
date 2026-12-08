@@ -41,6 +41,6 @@ def test_cosine_similarity_different_docs():
 def test_tfidf_matrix():
     sim = Similarity()
     docs = ["Khizana riset", "Python pemrograman"]
-    matrix, vectorizer = sim.tfidf_matrix(docs)
+    matrix, _vectorizer = sim.tfidf_matrix(docs)
     assert matrix.shape[0] == 2
     assert matrix.shape[1] > 0

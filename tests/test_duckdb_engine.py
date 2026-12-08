@@ -1,6 +1,5 @@
 """Unit tests untuk khizana.db.duckdb_engine."""
 
-from pathlib import Path
 
 from khizana.db.duckdb_engine import DuckDBEngine
 

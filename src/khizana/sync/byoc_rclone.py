@@ -45,7 +45,7 @@ class ByocRcloneSync:
             )
 
     def _configure_rclone(self) -> None:
-        import rclone_python.rclone as rclone
+        from rclone_python import rclone
 
         if self._rclone_path.exists():
             rclone.set_executable_file(str(self._rclone_path))
@@ -55,7 +55,7 @@ class ByocRcloneSync:
     def _copy_file(self, local_path: Path, remote_path: str) -> None:
         """Salin satu berkas ke remote via rclone-python (dapat di-mock di tes)."""
         self._configure_rclone()
-        import rclone_python.rclone as rclone
+        from rclone_python import rclone
 
         rclone.copyto(str(local_path), remote_path)
 
@@ -87,7 +87,7 @@ class ByocRcloneSync:
         """Unduh zotero.sqlite.zst dari remote dan dekompresi ke dest."""
         self._ensure_writable()
         self._configure_rclone()
-        import rclone_python.rclone as rclone
+        from rclone_python import rclone
 
         with tempfile.TemporaryDirectory() as tmp:
             local_zst = Path(tmp) / "zotero.sqlite.zst"

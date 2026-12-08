@@ -1,7 +1,7 @@
 """Sistem event bus untuk Khizana — publish/subscribe antar modul."""
 
 from collections import defaultdict
-from typing import Callable
+from collections.abc import Callable
 
 EventType = str
 EventData = dict

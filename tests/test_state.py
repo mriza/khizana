@@ -1,6 +1,6 @@
 """Unit tests untuk khizana.core.state.AppState."""
 
-from khizana.core.state import AppState, READ_ONLY, READ_WRITE
+from khizana.core.state import READ_ONLY, READ_WRITE, AppState
 
 
 class _FakeProc:

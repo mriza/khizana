@@ -1,7 +1,7 @@
 """Unit tests untuk khizana.corpus.statistics."""
 
-from khizana.db.duckdb_engine import DuckDBEngine
 from khizana.corpus.statistics import CorpusStatistics
+from khizana.db.duckdb_engine import DuckDBEngine
 
 
 def _setup_corpus_table(engine: DuckDBEngine) -> None:

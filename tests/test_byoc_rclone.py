@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from khizana.core.state import AppState, READ_ONLY, READ_WRITE
+from khizana.core.state import READ_ONLY, READ_WRITE, AppState
 from khizana.sync.byoc_rclone import (
     ByocRcloneSync,
     compress_bytes,

@@ -3,7 +3,7 @@
 from fastapi.testclient import TestClient
 
 from khizana.api.research_api import ResearchApi
-from khizana.core.state import AppState, READ_ONLY, READ_WRITE
+from khizana.core.state import READ_ONLY, READ_WRITE, AppState
 
 
 class _FakeQueryService:

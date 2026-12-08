@@ -1,9 +1,9 @@
 """Folder watcher Khizana untuk ingest PDF baru (watchdog)."""
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
-from watchdog.events import FileCreatedEvent, FileSystemEventHandler
+from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
 DEFAULT_EXTENSIONS = {".pdf"}

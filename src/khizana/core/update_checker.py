@@ -3,11 +3,12 @@
 import hashlib
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import httpx
-from packaging.version import Version, parse as parse_version
+from packaging.version import Version
+from packaging.version import parse as parse_version
 
 from khizana.config import APP_VERSION, DATA_DIR
 

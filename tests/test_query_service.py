@@ -17,7 +17,7 @@ def _make_pdf(path: Path, text: str) -> None:
 
 
 def test_search_empty_query_returns_empty(tmp_path):
-    indexer = PdfIndexer(index_dir=tmp_path / "tantivy_idx")
+    PdfIndexer(index_dir=tmp_path / "tantivy_idx")
     qs = QueryService(index_dir=tmp_path / "tantivy_idx")
     assert qs.search("") == []
     assert qs.search("   ") == []
@@ -45,7 +45,7 @@ def test_search_returns_results(tmp_path):
 
 
 def test_search_no_match_returns_empty(tmp_path):
-    indexer = PdfIndexer(index_dir=tmp_path / "tantivy_idx")
+    PdfIndexer(index_dir=tmp_path / "tantivy_idx")
     qs = QueryService(index_dir=tmp_path / "tantivy_idx")
     results = qs.search("katayangtidakada", limit=10)
     assert results == []

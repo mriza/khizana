@@ -40,13 +40,7 @@ class CorpusSnapshot:
             # Tulis tabel kosong dengan skema minimal
             table = pa.table({})
         else:
-            # Ambil nama kolom dari deskripsi cursor (tidak tersedia via fetchall)
-            # Gunakan pendekatan berbeda: query dengan LIMIT 0 untuk skema
-            schema_rows = self._engine.execute(
-                f"SELECT * FROM {table_name} LIMIT 0"
-            )
-            # DuckDB execute returns list of tuples; we need column names
-            # Re-query using description via connection
+            # Ambil nama kolom dari deskripsi cursor DuckDB
             conn = self._engine.connect()
             cur = conn.execute(f"SELECT * FROM {table_name} LIMIT 0")
             col_names = [desc[0] for desc in cur.description]

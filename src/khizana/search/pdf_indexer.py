@@ -9,7 +9,6 @@ except ImportError:  # pragma: no cover - dependensi lama
 
 import tantivy
 
-from khizana.config import DATA_DIR
 from khizana.search.tantivy_schema import SEARCH_INDEX_DIR, build_schema
 
 

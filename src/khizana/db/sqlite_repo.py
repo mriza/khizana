@@ -2,7 +2,7 @@
 
 import shutil
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from khizana.core.models import Item, ItemType
@@ -90,17 +90,14 @@ class ZoteroRepo:
             cur.execute("SELECT itemTypeID FROM itemTypes ORDER BY itemTypeID LIMIT 1")
             row = cur.fetchone()
         type_id = row[0] if row else 1
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
         cur.execute(
             "INSERT INTO items (itemTypeID, key, libraryID, dateAdded, dateModified) "
             "VALUES (?, ?, ?, ?, ?)",
             (type_id, item.key, item.library_id, now, now),
         )
         new_id = cur.lastrowid
-        try:
-            item.item_id = new_id  # type: ignore[assignment]
-        except Exception:  # noqa: BLE001
-            pass
+        object.__setattr__(item, "item_id", new_id)
         if item.title:
             try:
                 cur.execute("SELECT fieldID FROM fields WHERE fieldName = 'title'")

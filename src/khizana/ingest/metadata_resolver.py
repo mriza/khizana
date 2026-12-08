@@ -1,7 +1,7 @@
 """Resolver metadata DOI via Crossref (habanero), fetcher dapat diinjeksi."""
 
 import re
-from typing import Callable
+from collections.abc import Callable
 
 
 def normalize_doi(doi: str) -> str:

@@ -19,4 +19,4 @@ def test_citekey_no_creator():
 
 def test_citekey_skips_stopwords():
     key = generate_citekey([{"name": "Doe, John"}], 1999, "On the Nature of Things")
-    assert key.startswith("doejohn1999nature") or key.startswith("doe1999nature")
+    assert key.startswith(("doejohn1999nature", "doe1999nature"))

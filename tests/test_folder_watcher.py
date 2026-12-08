@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-from watchdog.events import FileCreatedEvent, FileDeletedEvent
-
 from khizana.ingest.folder_watcher import FolderWatcher, PdfFileHandler
 
 

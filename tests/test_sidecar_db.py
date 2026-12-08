@@ -1,6 +1,5 @@
 """Unit tests untuk khizana.db.sidecar_db.SidecarDB."""
 
-from pathlib import Path
 
 from khizana.db.sidecar_db import SidecarDB
 

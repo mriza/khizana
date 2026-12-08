@@ -1,6 +1,5 @@
 """Skema Tantivy untuk pencarian teks lengkap Khizana."""
 
-from pathlib import Path
 
 import tantivy
 

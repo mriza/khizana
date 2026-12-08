@@ -1,9 +1,8 @@
 """Unit tests untuk khizana.corpus.snapshot."""
 
-from pathlib import Path
 
-from khizana.db.duckdb_engine import DuckDBEngine
 from khizana.corpus.snapshot import CorpusSnapshot
+from khizana.db.duckdb_engine import DuckDBEngine
 
 
 def _setup_corpus_table(engine: DuckDBEngine) -> None:

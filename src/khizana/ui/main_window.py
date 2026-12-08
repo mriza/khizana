@@ -88,7 +88,7 @@ class MainWindow(QMainWindow):
             try:
                 self.refresh_items()
             except Exception:  # noqa: BLE001 - repo belum dibuka dsb.
-                pass
+                self._all_items = []
 
     @property
     def model(self) -> ItemTableModel:

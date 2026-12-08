@@ -110,8 +110,13 @@ def format_citation_csl(item: dict, style_path: Path | str | None = None) -> str
     Bila style tidak tersedia/gagal, jatuh ke format author-date bawaan.
     """
     try:
-        from citeproc import Citation, CitationItem, CitationStylesBibliography, CitationStylesStyle
         import citeproc.formatter.plain as plain_fmt
+        from citeproc import (
+            Citation,
+            CitationItem,
+            CitationStylesBibliography,
+            CitationStylesStyle,
+        )
         from citeproc.source.json import CiteProcJSON
 
         style = CitationStylesStyle(str(style_path or _default_style_path()))
@@ -124,7 +129,7 @@ def format_citation_csl(item: dict, style_path: Path | str | None = None) -> str
             if text:
                 return text
     except Exception:  # noqa: BLE001 - fallback graceful
-        pass
+        return format_citation(item)
     return format_citation(item)
 
 
