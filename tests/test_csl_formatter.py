@@ -32,3 +32,28 @@ def test_format_bibliography_lines():
     ]
     lines = format_bibliography(items).splitlines()
     assert len(lines) == 2
+
+
+def test_format_citation_csl_bundled_style():
+    from khizana.citation.csl_formatter import format_citation_csl
+
+    item = {
+        "key": "smith2024",
+        "item_type": "journalArticle",
+        "creators": [{"lastName": "Smith", "firstName": "John"}],
+        "year": 2024,
+        "title": "Khizana Study",
+        "journal": "Jurnal Contoh",
+    }
+    result = format_citation_csl(item)
+    assert "Smith" in result
+    assert "2024" in result
+    assert "Khizana Study" in result
+
+
+def test_format_citation_csl_missing_style_fallback():
+    from khizana.citation.csl_formatter import format_citation_csl
+
+    item = {"creators": [{"lastName": "Smith"}], "year": 2024, "title": "Khizana"}
+    result = format_citation_csl(item, style_path="/tidak/ada/style.csl")
+    assert "Smith" in result  # fallback author-date

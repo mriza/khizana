@@ -51,3 +51,28 @@ def test_save_items_empty():
     client, _ = _make(READ_WRITE)
     resp = client.post("/connector/saveItems", json={"items": []})
     assert resp.json()["saved"] == 0
+
+
+class _FakeRepo:
+    def __init__(self):
+        self.written = []
+
+    def write_item(self, item):
+        self.written.append(item)
+
+
+def test_save_items_persists_via_repo():
+    state = AppState()
+    state.force_mode(READ_WRITE)
+    repo = _FakeRepo()
+    server = ConnectorServer(state, repo=repo)
+    client = TestClient(server.app)
+    resp = client.post(
+        "/connector/saveItems",
+        json={"items": [{"key": "ABC123", "title": "Dari Connector", "itemType": "book"}]},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["saved"] == 1
+    assert len(repo.written) == 1
+    assert repo.written[0].key == "ABC123"
+    assert repo.written[0].title == "Dari Connector"
