@@ -1,0 +1,16 @@
+Running Nuitka build command:
+ /home/mriza/Projects/cerdas.club/khizana/.venv/bin/python -m nuitka --assume-yes-for-downloads --enable-plugin=pyside6 --include-package=khizana --jobs=2 --output-dir=/home/mriza/Projects/cerdas.club/khizana/dist --output-filename=khizana-linux-x86_64 --include-data-files=vendor/rclone/rclone=bin/rclone --include-data-files=/home/mriza/Projects/cerdas.club/khizana/.venv/lib64/python3.14/site-packages/citeproc/data/styles/harvard-cite-them-right.csl=share/citeproc/styles/harvard-cite-them-right.csl /home/mriza/Projects/cerdas.club/khizana/src/khizana/main.py
+Mode: standalone, jobs: 2
+Nuitka-Options: Used command line options:
+Nuitka-Options:   --assume-yes-for-downloads --enable-plugin=pyside6 --include-package=khizana --jobs=2 --output-dir=~/Projects/cerdas.club/khizana/dist --output-filename=khizana-linux-x86_64 --include-data-files=vendor/rclone/rclone=bin/rclone --include-data-files=/home/mriza/Projects/cerdas.club/khizana/.venv/lib64/python3.14/site-packages/citeproc/data/styles/harvard-cite-them-right.csl=share/citeproc/styles/harvard-cite-them-right.csl ~/Projects/cerdas.club/khizana/src/khizana/main.py
+Nuitka: Starting Python compilation with:
+Nuitka:   Version '4.4.2' on Python 3.14 (flavor 'Fedora Python') commercial grade 'not installed'.
+Nuitka: Completed Python level compilation and optimization.
+Nuitka: Generating source code for C backend compiler.
+Nuitka: Running data composer tool for optimal constant value handling.
+Nuitka: Running C compilation via Scons.
+Nuitka-Scons: Backend C compiler: gcc (gcc 16).
+Nuitka-Scons: Backend C linking with 56 files (no progress information available for this stage).
+Nuitka-Scons:WARNING: You are not using ccache, re-compilation of identical code will be slower than necessary. Use your OS package manager to install it.
+Nuitka: Keeping build directory '/home/mriza/Projects/cerdas.club/khizana/dist/main.build'.
+Nuitka: Successfully created '~/Projects/cerdas.club/khizana/dist/khizana-linux-x86_64'.

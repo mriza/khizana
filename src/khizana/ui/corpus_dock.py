@@ -27,6 +27,7 @@ class CorpusDock(QDockWidget):
         self._run_button.clicked.connect(self.run_kwic)
         self._output = QPlainTextEdit()
         self._output.setReadOnly(True)
+        self._output.setPlaceholderText("(hasil KWIC tampil di sini)")
         layout.addWidget(self._keyword_input)
         layout.addWidget(self._run_button)
         layout.addWidget(self._output)

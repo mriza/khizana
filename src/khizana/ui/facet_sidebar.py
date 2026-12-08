@@ -1,6 +1,6 @@
 """Sidebar facet untuk filter item berdasarkan tipe/tag."""
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QListWidget, QVBoxLayout, QWidget
 
 
@@ -25,6 +25,10 @@ class FacetSidebar(QWidget):
 
     def set_facets(self, facets: dict[str, int]) -> None:
         self._list.clear()
+        if not facets:
+            self._list.addItem("(tidak ada facet)")
+            self._list.item(self._list.count() - 1).setFlags(Qt.ItemFlag.NoItemFlags)
+            return
         for name in sorted(facets):
             self._list.addItem(f"{name} ({facets[name]})")
 

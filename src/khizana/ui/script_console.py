@@ -19,6 +19,7 @@ class ScriptConsole(QWidget):
         self._run_button.clicked.connect(self.execute)
         self._output = QPlainTextEdit()
         self._output.setReadOnly(True)
+        self._output.setPlaceholderText("(output skrip tampil di sini)")
         layout.addWidget(self._input)
         layout.addWidget(self._run_button)
         layout.addWidget(self._output)

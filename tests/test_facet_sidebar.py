@@ -15,7 +15,8 @@ def test_set_facets(qapp):
 def test_set_facets_empty(qapp):
     sidebar = FacetSidebar()
     sidebar.set_facets({})
-    assert sidebar.count() == 0
+    assert sidebar.count() == 1
+    assert "tidak ada facet" in sidebar.facet_names()[0].lower()
 
 
 def test_facet_selected_signal(qapp):

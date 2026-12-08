@@ -5,6 +5,8 @@ from collections import Counter
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDockWidget,
+    QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMainWindow,
@@ -40,7 +42,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Khizana")
-        self.resize(1100, 700)
+        self.resize(1280, 800)
         self._app_state = app_state
         self._repo = repo
         self._query_service = query_service
@@ -48,15 +50,23 @@ class MainWindow(QMainWindow):
         central = QWidget()
         layout = QVBoxLayout(central)
 
+        search_row = QHBoxLayout()
+        search_row.addWidget(QLabel("Cari:"))
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Cari judul/kunci…")
         self.search_input.textChanged.connect(self.apply_search)
-        layout.addWidget(self.search_input)
+        search_row.addWidget(self.search_input)
+        layout.addLayout(search_row)
 
         self.mode_label = QLabel("Mode: READ_WRITE")
         self._model = ItemTableModel()
         self._table = QTableView()
         self._table.setModel(self._model)
+        self._table.setAlternatingRowColors(True)
+        self._table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
+        header = self._table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self._table.doubleClicked.connect(self._on_item_double_clicked)
 
         self.facet_sidebar = FacetSidebar()
@@ -66,7 +76,11 @@ class MainWindow(QMainWindow):
         splitter.addWidget(self.facet_sidebar)
         splitter.addWidget(self._table)
         splitter.addWidget(self.pdf_pane)
-        splitter.setStretchFactor(1, 2)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 3)
+        splitter.setStretchFactor(2, 2)
+        splitter.setSizes([190, 560, 360])
+        splitter.setChildrenCollapsible(False)
         layout.addWidget(splitter)
         self.setCentralWidget(central)
 
@@ -81,6 +95,9 @@ class MainWindow(QMainWindow):
         script_dock.setWidget(self.script_console)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, script_dock)
         self.script_dock = script_dock
+
+        self.resizeDocks([self.corpus_dock], [170], Qt.Orientation.Vertical)
+        self.resizeDocks([self.script_dock], [320], Qt.Orientation.Horizontal)
 
         self._all_items: list = []
         self.refresh_mode()

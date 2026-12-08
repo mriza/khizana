@@ -81,3 +81,22 @@ def test_version_flag(capsys, monkeypatch):
     monkeypatch.setattr("sys.argv", ["khizana", "--version"])
     assert run() == 0
     assert "Khizana" in capsys.readouterr().out
+
+
+def test_find_zotero_db(tmp_path):
+    from khizana.main import find_zotero_db
+
+    assert find_zotero_db(home=tmp_path) is None
+    db = tmp_path / "Zotero" / "zotero.sqlite"
+    db.parent.mkdir(parents=True)
+    db.write_bytes(b"")
+    found = find_zotero_db(home=tmp_path)
+    assert found is not None and found.name == "zotero.sqlite"
+
+
+def test_table_header_stretch_mode(qapp):
+    from PySide6.QtWidgets import QHeaderView
+
+    window = MainWindow()
+    header = window._table.horizontalHeader()
+    assert header.sectionResizeMode(1) == QHeaderView.ResizeMode.Stretch

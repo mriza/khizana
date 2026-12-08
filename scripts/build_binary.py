@@ -36,10 +36,10 @@ def main() -> None:
     rclone_name = "rclone.exe" if system == "windows" else "rclone"
     rclone_bin = Path(args.rclone_dir) / rclone_name
 
-    # Catatan: paket berat (sklearn, polars, pyarrow, nltk, tantivy, duckdb, ...)
-    # TIDAK dipaksa dengan --include-package. Nuitka mengikuti impor dari modul
-    # khizana yang terkompilasi, sehingga hanya submodule yang benar-benar dipakai
-    # yang ikut terbundel. Memaksa seluruh paket terbukti membekukan laptop lokal.
+    # Build total: seluruh paket native disertakan agar semua fitur (search,
+    # korpus, sync, API) terbundel. Pengendalian proses dilakukan lewat
+    # --jobs terbatas (default 2) dan log yang ditulis ke berkas, sehingga
+    # build bisa dipantau/dihentikan dari shell lain tanpa membekukan mesin.
     cmd = [
         sys.executable,
         "-m",
@@ -47,6 +47,20 @@ def main() -> None:
         "--assume-yes-for-downloads",
         "--enable-plugin=pyside6",
         "--include-package=khizana",
+        "--include-package=tantivy",
+        "--include-package=duckdb",
+        "--include-package=pyarrow",
+        "--include-package=polars",
+        "--include-package=pymupdf",
+        "--include-package=fitz",
+        "--include-package=citeproc",
+        "--include-package=nltk",
+        "--include-package=sklearn",
+        "--include-package=fastapi",
+        "--include-package=uvicorn",
+        "--include-package=rclone_python",
+        "--include-package=zstandard",
+        "--include-package=keyring",
         f"--jobs={args.jobs}",
         f"--output-dir={dist_dir}",
         f"--output-filename={args.output_name}",

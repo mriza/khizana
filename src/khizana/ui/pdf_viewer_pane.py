@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -13,7 +14,10 @@ class PdfViewerPane(QWidget):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         self._title_label = QLabel("Tidak ada dokumen")
+        self._title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._image_label = QLabel("(belum ada PDF)")
+        self._image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._image_label.setMinimumSize(260, 320)
         nav_row = QHBoxLayout()
         self._prev_button = QPushButton("‹ Sebelumnya")
         self._prev_button.clicked.connect(self.prev_page)
