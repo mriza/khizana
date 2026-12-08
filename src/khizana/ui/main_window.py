@@ -288,10 +288,7 @@ class MainWindow(QMainWindow):
 
     def select_tag(self, tag: str | None) -> None:
         """Pilih tag untuk filter (klik tag yang sama lagi = bersihkan)."""
-        if tag is None or tag.startswith("Semua Tag"):
-            self._tag_filter = None
-            self.facet_sidebar.clear_selection()
-        elif tag == self._tag_filter:
+        if tag is None or tag.startswith("Semua Tag") or tag == self._tag_filter:
             self._tag_filter = None
             self.facet_sidebar.clear_selection()
         else:
