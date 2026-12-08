@@ -21,7 +21,10 @@ def _make_test_db(path: Path) -> None:
         "CREATE TABLE fields (fieldID INTEGER PRIMARY KEY, fieldName TEXT)"
     )
     cur.execute(
-        "CREATE TABLE itemData (itemID INTEGER, fieldID INTEGER, value TEXT)"
+        "CREATE TABLE itemData (itemID INTEGER, fieldID INTEGER, valueID INTEGER)"
+    )
+    cur.execute(
+        "CREATE TABLE itemDataValues (valueID INTEGER PRIMARY KEY, value TEXT)"
     )
     cur.execute(
         "CREATE TABLE collections (collectionID INTEGER PRIMARY KEY, "
@@ -36,8 +39,10 @@ def _make_test_db(path: Path) -> None:
         "INSERT INTO items VALUES (2, 2, 'DEF456', 1, '2024-01-02', '2024-01-02')"
     )
     cur.execute("INSERT INTO fields VALUES (1, 'title')")
-    cur.execute("INSERT INTO itemData VALUES (1, 1, 'Contoh Artikel')")
-    cur.execute("INSERT INTO itemData VALUES (2, 1, 'Contoh Buku')")
+    cur.execute("INSERT INTO itemData VALUES (1, 1, 1)")
+    cur.execute("INSERT INTO itemData VALUES (2, 1, 2)")
+    cur.execute("INSERT INTO itemDataValues VALUES (1, 'Contoh Artikel')")
+    cur.execute("INSERT INTO itemDataValues VALUES (2, 'Contoh Buku')")
     conn.commit()
     conn.close()
 
@@ -143,4 +148,21 @@ def test_write_item_snapshot_only_once(tmp_path):
     baks = list(tmp_path.glob("zotero.sqlite.bak.*"))
     assert len(baks) == 1
     assert len(repo.get_items()) == 4
+    repo.close()
+
+
+def test_open_wal_database_readonly(tmp_path):
+    """DB WAL (seperti milik Zotero) harus bisa dibaca dalam mode READ_ONLY."""
+    db_path = tmp_path / "zotero.sqlite"
+    _make_test_db(db_path)
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.close()
+
+    state = AppState()
+    state.force_mode(READ_ONLY)
+    repo = ZoteroRepo(state)
+    repo.open(db_path)
+    items = repo.get_items()
+    assert len(items) == 2
     repo.close()

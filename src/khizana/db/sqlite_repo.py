@@ -23,10 +23,35 @@ class ZoteroRepo:
             self._conn = None
             return
         if self._app_state.is_read_only():
-            uri = f"file:{path}?mode=ro&nolock=1"
-            self._conn = sqlite3.connect(uri, uri=True)
+            self._conn = self._open_readonly(path)
         else:
             self._conn = sqlite3.connect(str(path))
+
+    @staticmethod
+    def _open_readonly(path: Path) -> sqlite3.Connection:
+        """Buka DB read-only dengan fallback berlapis.
+
+        `nolock=1` gagal pada database WAL yang sedang aktif (mis. milik
+        Zotero), jadi urutannya: ro+nolock -> ro -> immutable.
+        """
+        uris = [
+            f"file:{path}?mode=ro&nolock=1",
+            f"file:{path}?mode=ro",
+            f"file:{path}?immutable=1",
+        ]
+        last_exc: Exception | None = None
+        for uri in uris:
+            conn = None
+            try:
+                conn = sqlite3.connect(uri, uri=True)
+                conn.execute("PRAGMA schema_version").fetchone()
+                return conn
+            except sqlite3.Error as exc:
+                last_exc = exc
+                if conn is not None:
+                    conn.close()
+        assert last_exc is not None
+        raise last_exc
 
     def close(self) -> None:
         if self._conn is not None:
@@ -44,11 +69,12 @@ class ZoteroRepo:
         cur.execute(
             """
             SELECT i.itemID, i.key, it.typeName,
-                   COALESCE(td.value, '') AS title
+                   COALESCE(idv.value, '') AS title
             FROM items i
             LEFT JOIN itemTypes it ON i.itemTypeID = it.itemTypeID
             LEFT JOIN fields f ON f.fieldName = 'title'
             LEFT JOIN itemData td ON td.itemID = i.itemID AND td.fieldID = f.fieldID
+            LEFT JOIN itemDataValues idv ON idv.valueID = td.valueID
             ORDER BY i.itemID
             """
         )
@@ -103,9 +129,12 @@ class ZoteroRepo:
                 cur.execute("SELECT fieldID FROM fields WHERE fieldName = 'title'")
                 frow = cur.fetchone()
                 if frow is not None:
+                    # Skema asli Zotero: itemDataValues(valueID, value) + itemData(..., valueID)
+                    cur.execute("INSERT INTO itemDataValues (value) VALUES (?)", (item.title,))
+                    value_id = cur.lastrowid
                     cur.execute(
-                        "INSERT INTO itemData (itemID, fieldID, value) VALUES (?, ?, ?)",
-                        (new_id, frow[0], item.title),
+                        "INSERT INTO itemData (itemID, fieldID, valueID) VALUES (?, ?, ?)",
+                        (new_id, frow[0], value_id),
                     )
             except sqlite3.Error:
                 pass

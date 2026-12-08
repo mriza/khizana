@@ -100,16 +100,23 @@ class MainWindow(QMainWindow):
         self.resizeDocks([self.script_dock], [320], Qt.Orientation.Horizontal)
 
         self._all_items: list = []
+        self._load_error: str | None = None
         self.refresh_mode()
         if self._repo is not None:
             try:
                 self.refresh_items()
-            except Exception:  # noqa: BLE001 - repo belum dibuka dsb.
+            except Exception as exc:  # noqa: BLE001 - tampilkan, jangan telan diam-diam
+                self._load_error = f"Gagal memuat pustaka: {exc}"
                 self._all_items = []
+                self.facet_sidebar.set_facets({})
+                self.statusBar().showMessage(self._load_error)
 
     @property
     def model(self) -> ItemTableModel:
         return self._model
+
+    def load_error(self) -> str | None:
+        return self._load_error
 
     def mode_text(self) -> str:
         return self.mode_label.text()

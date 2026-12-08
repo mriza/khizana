@@ -100,3 +100,13 @@ def test_table_header_stretch_mode(qapp):
     window = MainWindow()
     header = window._table.horizontalHeader()
     assert header.sectionResizeMode(1) == QHeaderView.ResizeMode.Stretch
+
+
+def test_load_error_surfaced(qapp):
+    class _BadRepo:
+        def get_items(self):
+            raise RuntimeError("boom db")
+
+    window = MainWindow(repo=_BadRepo())
+    assert window.load_error() is not None
+    assert "boom db" in window.load_error()
