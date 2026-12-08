@@ -15,3 +15,5 @@ vendor/
 *.sqlite.bak*
 *.parquet
 *.zst
+
+*.log
