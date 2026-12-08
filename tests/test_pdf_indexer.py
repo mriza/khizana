@@ -2,13 +2,13 @@
 
 from pathlib import Path
 
-import fitz  # PyMuPDF
+import pymupdf
 
 from khizana.search.pdf_indexer import PdfIndexer
 
 
 def _make_pdf(path: Path, text: str) -> None:
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((72, 72), text)
     doc.save(str(path))

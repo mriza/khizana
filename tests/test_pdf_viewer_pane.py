@@ -1,6 +1,6 @@
 """Unit tests untuk khizana.ui.pdf_viewer_pane."""
 
-import fitz  # PyMuPDF
+import pymupdf
 
 from khizana.ui.pdf_viewer_pane import PdfViewerPane
 
@@ -15,7 +15,7 @@ def test_open_missing_file_no_crash(qapp, tmp_path):
 
 def test_open_real_pdf(qapp, tmp_path):
     pdf_path = tmp_path / "contoh.pdf"
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((72, 72), "Halo Khizana")
     doc.save(str(pdf_path))

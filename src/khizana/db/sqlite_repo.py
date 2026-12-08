@@ -1,6 +1,8 @@
 """Repositori read-only untuk zotero.sqlite (tidak mengubah skema asli)."""
 
+import shutil
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 from khizana.core.models import Item, ItemType
@@ -68,12 +70,57 @@ class ZoteroRepo:
         return items
 
     def write_item(self, item: Item) -> None:
-        """Menulis item — ditolak saat mode READ_ONLY."""
+        """Menulis item baru — ditolak saat READ_ONLY.
+
+        Pada transaksi tulis pertama sesi (mode READ_WRITE), buat snapshot
+        backup `zotero.sqlite.bak.<timestamp>` terlebih dahulu.
+        """
         if self.write_blocked():
             raise PermissionError(
                 "Tulis zotero.sqlite diblokir: Zotero sedang berjalan (READ_ONLY)"
             )
         if self._conn is None:
             raise RuntimeError("Database belum dibuka")
-        # Placeholder untuk implementasi tulis lanjutan
-        raise NotImplementedError("write_item belum diimplementasikan di Fase 1")
+        self._ensure_snapshot()
+        cur = self._conn.cursor()
+        type_value = item.item_type.value if hasattr(item.item_type, "value") else str(item.item_type)
+        cur.execute("SELECT itemTypeID FROM itemTypes WHERE typeName = ?", (type_value,))
+        row = cur.fetchone()
+        if row is None:
+            cur.execute("SELECT itemTypeID FROM itemTypes ORDER BY itemTypeID LIMIT 1")
+            row = cur.fetchone()
+        type_id = row[0] if row else 1
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute(
+            "INSERT INTO items (itemTypeID, key, libraryID, dateAdded, dateModified) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (type_id, item.key, item.library_id, now, now),
+        )
+        new_id = cur.lastrowid
+        try:
+            item.item_id = new_id  # type: ignore[assignment]
+        except Exception:  # noqa: BLE001
+            pass
+        if item.title:
+            try:
+                cur.execute("SELECT fieldID FROM fields WHERE fieldName = 'title'")
+                frow = cur.fetchone()
+                if frow is not None:
+                    cur.execute(
+                        "INSERT INTO itemData (itemID, fieldID, value) VALUES (?, ?, ?)",
+                        (new_id, frow[0], item.title),
+                    )
+            except sqlite3.Error:
+                pass
+        self._conn.commit()
+
+    def _ensure_snapshot(self) -> None:
+        """Buat snapshot backup sebelum transaksi tulis pertama sesi."""
+        if self._path is None or not self._path.exists():
+            return
+        if self._app_state.snapshot_taken_this_session():
+            return
+        dest = self._app_state.snapshot_path(self._path)
+        self._conn.commit() if self._conn else None
+        shutil.copy2(self._path, dest)
+        self._app_state.mark_snapshot_taken()

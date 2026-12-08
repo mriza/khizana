@@ -106,3 +106,41 @@ def test_write_item_raises_when_read_only(tmp_path):
         return
     repo.close()
     raise AssertionError("write_item harus menolak saat READ_ONLY")
+
+
+def test_write_item_success_and_snapshot(tmp_path):
+    db_path = tmp_path / "zotero.sqlite"
+    _make_test_db(db_path)
+    state = AppState()
+    state.force_mode(READ_WRITE)
+    repo = ZoteroRepo(state)
+    repo.open(db_path)
+    from khizana.core.models import Item, ItemType
+
+    item = Item(item_id=0, key="NEW001", title="Item Baru", item_type=ItemType.JOURNAL_ARTICLE)
+    repo.write_item(item)
+    assert item.item_id not in (0, None)
+    items = repo.get_items()
+    assert len(items) == 3
+    assert any(i.key == "NEW001" and i.title == "Item Baru" for i in items)
+    assert state.snapshot_taken_this_session() is True
+    baks = list(tmp_path.glob("zotero.sqlite.bak.*"))
+    assert len(baks) == 1
+    repo.close()
+
+
+def test_write_item_snapshot_only_once(tmp_path):
+    db_path = tmp_path / "zotero.sqlite"
+    _make_test_db(db_path)
+    state = AppState()
+    state.force_mode(READ_WRITE)
+    repo = ZoteroRepo(state)
+    repo.open(db_path)
+    from khizana.core.models import Item
+
+    repo.write_item(Item(item_id=0, key="Satu1", title="Satu"))
+    repo.write_item(Item(item_id=0, key="Dua22", title="Dua"))
+    baks = list(tmp_path.glob("zotero.sqlite.bak.*"))
+    assert len(baks) == 1
+    assert len(repo.get_items()) == 4
+    repo.close()

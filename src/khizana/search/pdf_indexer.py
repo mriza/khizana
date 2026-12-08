@@ -2,7 +2,11 @@
 
 from pathlib import Path
 
-import fitz  # PyMuPDF
+try:
+    import pymupdf
+except ImportError:  # pragma: no cover - dependensi lama
+    import fitz as pymupdf
+
 import tantivy
 
 from khizana.config import DATA_DIR
@@ -21,7 +25,7 @@ class PdfIndexer:
     def _extract_text(self, path: Path) -> str:
         """Ekstrak teks dari berkas PDF. Mengembalikan string kosong jika gagal."""
         try:
-            doc = fitz.open(str(path))
+            doc = pymupdf.open(str(path))
             parts: list[str] = []
             for page in doc:
                 parts.append(page.get_text())

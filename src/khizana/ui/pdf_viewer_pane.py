@@ -37,9 +37,12 @@ class PdfViewerPane(QWidget):
             self._image_label.setText(f"Berkas tidak ditemukan: {path}")
             return False
         try:
-            import fitz  # PyMuPDF
+            try:
+                import pymupdf
+            except ImportError:  # pragma: no cover
+                import fitz as pymupdf
 
-            doc = fitz.open(str(path))
+            doc = pymupdf.open(str(path))
             if doc.page_count == 0:
                 doc.close()
                 self._image_label.setText("PDF kosong (tidak ada halaman)")
