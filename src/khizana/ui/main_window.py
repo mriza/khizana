@@ -5,11 +5,12 @@ from collections import Counter
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDockWidget,
-    QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QSplitter,
     QTableView,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -45,7 +46,12 @@ class MainWindow(QMainWindow):
         self._query_service = query_service
 
         central = QWidget()
-        layout = QHBoxLayout(central)
+        layout = QVBoxLayout(central)
+
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Cari judul/kunci…")
+        self.search_input.textChanged.connect(self.apply_search)
+        layout.addWidget(self.search_input)
 
         self.mode_label = QLabel("Mode: READ_WRITE")
         self._model = ItemTableModel()
@@ -76,7 +82,13 @@ class MainWindow(QMainWindow):
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, script_dock)
         self.script_dock = script_dock
 
+        self._all_items: list = []
         self.refresh_mode()
+        if self._repo is not None:
+            try:
+                self.refresh_items()
+            except Exception:  # noqa: BLE001 - repo belum dibuka dsb.
+                pass
 
     @property
     def model(self) -> ItemTableModel:
@@ -93,10 +105,28 @@ class MainWindow(QMainWindow):
     def refresh_items(self, items: list | None = None) -> int:
         if items is None:
             items = self._repo.get_items() if self._repo is not None else []
-        self._model.set_items(items)
-        counts = Counter(_item_type(item) for item in items)
+        self._all_items = list(items)
+        self._model.set_items(self._all_items)
+        counts = Counter(_item_type(item) for item in self._all_items)
         self.facet_sidebar.set_facets(dict(counts))
-        return len(items)
+        return len(self._all_items)
+
+    def apply_search(self, text: str = "") -> int:
+        """Filter item yang sedang dimuat berdasarkan judul/kunci."""
+        query = (text or "").strip().lower()
+        if not query:
+            filtered = list(self._all_items)
+        else:
+            filtered = []
+            for item in self._all_items:
+                title = item.get("title", "") if isinstance(item, dict) else getattr(item, "title", "")
+                key = item.get("key", "") if isinstance(item, dict) else getattr(item, "key", "")
+                if query in str(title).lower() or query in str(key).lower():
+                    filtered.append(item)
+        self._model.set_items(filtered)
+        counts = Counter(_item_type(item) for item in filtered)
+        self.facet_sidebar.set_facets(dict(counts))
+        return len(filtered)
 
     def _on_item_double_clicked(self, index) -> None:
         item = self._model.item_at(index.row())

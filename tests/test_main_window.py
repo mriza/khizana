@@ -45,3 +45,39 @@ def test_window_has_components(qapp):
     assert window.pdf_pane is not None
     assert window.corpus_dock is not None
     assert window.script_console is not None
+
+
+class _FakeRepo:
+    def get_items(self):
+        return [
+            Item(item_id=1, key="A1", title="Satu", item_type=ItemType.BOOK),
+            Item(item_id=2, key="B2", title="Dua", item_type=ItemType.BOOK),
+        ]
+
+
+def test_autoload_from_repo(qapp):
+    window = MainWindow(repo=_FakeRepo())
+    assert window.model.rowCount() == 2
+
+
+def test_search_filters_items(qapp):
+    window = MainWindow()
+    window.refresh_items(
+        [
+            Item(item_id=1, key="A1", title="Satu", item_type=ItemType.BOOK),
+            Item(item_id=2, key="B2", title="Dua", item_type=ItemType.BOOK),
+        ]
+    )
+    assert window.apply_search("satu") == 1
+    assert window.model.rowCount() == 1
+    window.search_input.setText("B2")
+    assert window.model.rowCount() == 1
+    assert window.apply_search("") == 2
+
+
+def test_version_flag(capsys, monkeypatch):
+    from khizana.main import run
+
+    monkeypatch.setattr("sys.argv", ["khizana", "--version"])
+    assert run() == 0
+    assert "Khizana" in capsys.readouterr().out

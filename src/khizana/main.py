@@ -2,12 +2,16 @@
 
 import sys
 
+from khizana import __version__
 from khizana.core.state import AppState
 from khizana.ui.main_window import MainWindow
 
 
 def run() -> int:
     """Luncurkan aplikasi desktop Khizana."""
+    if "--version" in sys.argv or "-V" in sys.argv:
+        print(f"Khizana {__version__}")
+        return 0
     from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
