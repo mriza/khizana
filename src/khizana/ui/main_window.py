@@ -113,6 +113,9 @@ class MainWindow(QMainWindow):
         self.facet_sidebar = FacetSidebar(title="Tags")
         self.facet_sidebar.facet_selected.connect(self._on_tag_selected)
         left_layout.addWidget(self.facet_sidebar)
+        self._clear_filter_button = QPushButton("Hapus Semua Filter")
+        self._clear_filter_button.clicked.connect(self.clear_all_filters)
+        left_layout.addWidget(self._clear_filter_button)
 
         # --- panel kanan: Info item + PDF --------------------------------
         self.detail_pane = ItemDetailPane()
@@ -157,7 +160,7 @@ class MainWindow(QMainWindow):
         self._collection_name: str | None = None
         self._tag_filter: str | None = None
         self.set_collections([], total=0)
-        self.facet_sidebar.set_facets({})
+        self.facet_sidebar.set_facets({}, all_label="Semua Tag")
         self.refresh_mode()
         if self._repo is not None:
             try:
@@ -166,7 +169,7 @@ class MainWindow(QMainWindow):
                 self._load_error = f"Gagal memuat pustaka: {exc}"
                 self._all_items = []
                 self.set_collections([], total=0)
-                self.facet_sidebar.set_facets({})
+                self.facet_sidebar.set_facets({}, all_label="Semua Tag")
                 self.statusBar().showMessage(self._load_error)
 
     # --- properti dasar ---------------------------------------------------
@@ -276,18 +279,42 @@ class MainWindow(QMainWindow):
     # --- tags -----------------------------------------------------------------
 
     def _on_tag_selected(self, tag: str) -> None:
+        if tag.startswith("Semua Tag"):
+            self.select_tag(None)
+            self.facet_sidebar.set_current_row(0)
+            self.statusBar().showMessage("Filter tag dibersihkan - menampilkan semua tag")
+            return
         self.select_tag(tag)
 
     def select_tag(self, tag: str | None) -> None:
         """Pilih tag untuk filter (klik tag yang sama lagi = bersihkan)."""
-        if tag is None or tag == self._tag_filter:
+        if tag is None or tag.startswith("Semua Tag"):
             self._tag_filter = None
+            self.facet_sidebar.clear_selection()
+        elif tag == self._tag_filter:
+            self._tag_filter = None
+            self.facet_sidebar.clear_selection()
         else:
             self._tag_filter = tag
         self.apply_filters()
 
     def selected_tag(self) -> str | None:
         return self._tag_filter
+
+    def clear_all_filters(self) -> None:
+        """Bersihkan semua filter: koleksi, tag, dan teks pencarian."""
+        self._tag_filter = None
+        self.facet_sidebar.clear_selection()
+        self._collection_key = None
+        self._collection_name = None
+        root = self._collections_tree.topLevelItem(0)
+        if root is not None:
+            self._collections_tree.setCurrentItem(root)
+        if self.search_input.text():
+            self.search_input.clear()  # memicu apply_search("") -> apply_filters
+        else:
+            self.apply_filters()
+        self.statusBar().showMessage("Semua filter dibersihkan - menampilkan seluruh pustaka")
 
     # --- pemuatan & penyaringan ------------------------------------------------
 
@@ -338,7 +365,7 @@ class MainWindow(QMainWindow):
                 tag_counts = {}
         if not tag_counts:
             tag_counts = self._derive_tag_counts(self._all_items)
-        self.facet_sidebar.set_facets(tag_counts)
+        self.facet_sidebar.set_facets(tag_counts, all_label="Semua Tag")
 
         return self.apply_filters()
 

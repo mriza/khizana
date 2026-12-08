@@ -27,3 +27,19 @@ def test_facet_selected_signal(qapp):
     sidebar._list.item(0).setSelected(True)
     sidebar._on_clicked(sidebar._list.item(0))
     assert received == ["book"]
+
+
+def test_all_label_item(qapp):
+    sidebar = FacetSidebar(title="Tags")
+    sidebar.set_facets({"a": 2, "b": 3}, all_label="Semua Tag")
+    assert sidebar.count() == 3
+    assert sidebar.facet_names()[0].startswith("Semua Tag (5)")
+
+
+def test_clear_and_set_current_row(qapp):
+    sidebar = FacetSidebar()
+    sidebar.set_facets({"a": 1})
+    sidebar.set_current_row(0)
+    assert sidebar._list.currentRow() == 0
+    sidebar.clear_selection()
+    assert sidebar._list.currentRow() == -1

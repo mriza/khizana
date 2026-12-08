@@ -32,7 +32,7 @@ def test_refresh_items_updates_model_and_facets(qapp):
     assert count == 2
     assert window.model.rowCount() == 2
     assert any("My Library (2)" in n for n in window.collection_names())
-    assert "tidak ada facet" in window.facet_sidebar.facet_names()[0].lower()
+    assert "semua tag" in window.facet_sidebar.facet_names()[0].lower()
 
 
 def test_main_run_callable():
@@ -187,3 +187,27 @@ def test_selection_updates_detail(qapp):
     assert "Smith" in window.detail_pane.field_text("Pembuat")
     assert window.detail_pane.field_text("Koleksi") == "Koleksi Uji"
     assert window.detail_pane.field_text("Tags") == "riset"
+
+
+def test_semua_tag_item_clears_filter(qapp):
+    window = MainWindow(repo=_RichRepo())
+    window.select_tag("python")
+    assert window.model.rowCount() == 1
+    first_item = window.facet_sidebar._list.item(0)
+    assert first_item.text().startswith("Semua Tag")
+    window.facet_sidebar._on_clicked(first_item)
+    assert window.selected_tag() is None
+    assert window.model.rowCount() == 2
+
+
+def test_clear_all_filters_button(qapp):
+    window = MainWindow(repo=_RichRepo())
+    window.select_collection("COLKEY1")
+    window.select_tag("riset")
+    window.search_input.setText("Satu")
+    assert window.model.rowCount() == 1
+    window._clear_filter_button.click()
+    assert window.selected_tag() is None
+    assert window.selected_collection_key() is None
+    assert window.search_input.text() == ""
+    assert window.model.rowCount() == 2
