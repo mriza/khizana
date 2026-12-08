@@ -54,15 +54,19 @@ class ResearchApi:
             self._event_bus.subscribe("on_mode_changed", handler)
 
             async def generator():
-                yield 'data: {"event": "connected"}\n\n'
-                while not await request.is_disconnected():
-                    try:
-                        data = await asyncio.wait_for(
-                            asyncio.to_thread(events_queue.get), timeout=15.0
-                        )
+                try:
+                    yield 'data: {"event": "connected"}\n\n'
+                    while not await request.is_disconnected():
+                        try:
+                            data = events_queue.get_nowait()
+                        except queue.Empty:
+                            await asyncio.sleep(0.1)
+                            continue
                         yield f"data: {json.dumps(data)}\n\n"
-                    except asyncio.TimeoutError:
-                        yield ": keep-alive\n\n"
+                finally:
+                    self._event_bus.unsubscribe("on_item_added", handler)
+                    self._event_bus.unsubscribe("on_pdf_indexed", handler)
+                    self._event_bus.unsubscribe("on_mode_changed", handler)
 
             return StreamingResponse(generator(), media_type="text/event-stream")
 

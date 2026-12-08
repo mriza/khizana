@@ -54,3 +54,16 @@ def test_search_without_service():
     client, _ = _client(query_service=None)
     resp = client.get("/search", params={"q": "khizana"})
     assert resp.json()["results"] == []
+
+
+def test_events_sse_connects():
+    client, _ = _client()
+    with client.stream("GET", "/events") as resp:
+        assert resp.status_code == 200
+        assert "text/event-stream" in resp.headers.get("content-type", "")
+        first_lines = []
+        for line in resp.iter_lines():
+            if line:
+                first_lines.append(line)
+                break
+    assert first_lines and "connected" in first_lines[0]
